@@ -1,4 +1,6 @@
-# Phaseglass
+[![Phaseglass — Real-time audio visualizer](cover.svg)](https://phaseglass.onrender.com/)
+
+**[Launch studio](https://phaseglass.onrender.com/)**  ·  [Solar Supernova](https://phaseglass.onrender.com/#2-1-80-48)  ·  [Glacier Echo](https://phaseglass.onrender.com/#1-2-70-40)
 
 Turn a local track into a looping light sculpture, then record it as a 720p music video.
 
@@ -27,3 +29,4 @@ Open public/index.html in a modern browser or serve public over localhost. Run t
     node --test test.cjs
 
 The Render static site publishes the public directory after tests pass.
+
