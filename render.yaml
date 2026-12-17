@@ -1,0 +1,6 @@
+services:
+  - type: web
+    runtime: static
+    name: phaseglass
+    buildCommand: node --test test.cjs
+    staticPublishPath: ./public
