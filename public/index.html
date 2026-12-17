@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phaseglass — Audio visualizer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090a0d;color:#f6f7fc;font:14px Arial,sans-serif;--line:#282932;--accent:#c2afff}
+main{width:min(1480px,94%);margin:auto}header,.row,footer,button,.transport{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}header{height:84px}h1{font-size:23px;margin:0;letter-spacing:-1.3px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;gap:3px;transform:skew(-20deg);margin:0 6px}.logo i{width:7px;background:var(--accent);height:25px;border-radius:2px}.logo i:nth-child(2){transform:translateY(-5px)}
+button,a{color:inherit;cursor:pointer;text-decoration:none}button{border:1px solid var(--line);border-radius:9px;background:#17181e;font:600 13px Arial;padding:12px 17px;justify-content:center;transition:.18s}
+button:hover,a:hover{filter:brightness(1.25);border-color:#777}button:disabled{opacity:.5;cursor:default}
+.primary{background:#f5f4fe;color:#111;border-color:transparent}.dot{background:#ff4e6d;width:9px;height:9px;border-radius:100%}#rec.active{background:#ff5573;color:#17050a}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 276px;gap:16px}
+.stage,aside,.deck{background:#101116;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.stage{display:grid;place-items:center;position:relative;background:#030308;min-height:310px}
+#view{width:100%;height:100%;position:absolute;object-fit:contain}
+.hud{position:absolute;inset:20px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.tag,small,footer,output,time{font:11px Consolas,monospace;letter-spacing:1px;color:#a6a7b5}
+.tag{color:#e1dcf5}.tag:before{content:'●';color:var(--accent);margin-right:9px}
+.hud button{pointer-events:auto;background:#111119b0;padding:9px}.hud .row:last-child{align-items:flex-end}
+.stage:fullscreen .hud{opacity:0}.stage:fullscreen:hover .hud{opacity:1}
+aside{padding:21px;display:flex;flex-direction:column;justify-content:center;gap:19px}
+.scenes{display:grid;gap:6px;margin-top:12px}.scenes button{padding:5px 10px 5px 5px;justify-content:flex-start;background:#17181f;gap:13px;font-weight:500}
+.scenes canvas{border-radius:5px;width:62px;height:38px;object-fit:cover}.scenes button[aria-pressed=true]{border-color:var(--accent);background:#21202c}
+.scenes button[aria-pressed=true]:after{content:'✓';margin-left:auto;color:var(--accent)}
+#colors{margin-top:13px;gap:7px}#colors button{padding:0;height:27px;border:none;border-radius:6px;flex:1}
+#colors button[aria-pressed=true]{outline:1px solid white;outline-offset:3px}
+label{display:block}input{width:100%;height:4px;accent-color:var(--accent);cursor:pointer;margin:15px 0 3px}
+output{color:var(--accent)}.subtle{padding:0;border:none;background:none;color:#b8bac8;font-size:12px}
+.deck{margin-top:16px;padding:20px 24px;display:flex;align-items:center;gap:22px}
+#play{border-radius:50%;width:48px;height:48px;background:var(--accent);color:black;flex-shrink:0;font-size:17px}
+.track{width:170px}.track b,.track small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track small{margin-top:6px;letter-spacing:.3px}
+#wave{width:100%;height:54px;cursor:pointer;touch-action:none}.scrub{flex:1;min-width:0}time{white-space:nowrap;letter-spacing:0}
+footer{padding:19px 0;letter-spacing:0;gap:12px}#status{line-height:1.6}#download{color:var(--accent)}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.over .stage{outline:2px dashed var(--accent)}
+@media(max-width:980px){.studio{grid-template-columns:minmax(0,1fr) 232px}aside{padding:14px}.deck{gap:12px;padding:16px}.track{width:130px}}
+@media(max-width:760px){header{height:68px}h1{font-size:19px}.studio{display:contents}main{display:flex;flex-direction:column}.stage{min-height:0;aspect-ratio:16/10}.deck{margin:10px 0;flex-wrap:wrap}.scrub{order:4;flex-basis:100%}#wave{height:34px}.track{flex:1}.hud{inset:12px}.hud small{font-size:9px}aside{order:3}footer{order:4}.scenes{grid-template-columns:repeat(3,1fr)}.scenes button{flex-direction:column;padding:6px;gap:5px;font-size:12px}.scenes canvas{width:100%;height:60px}.scenes button:after{display:none}.row{gap:8px}header button{padding:10px;font-size:12px}.logo i{width:5px;height:19px}.logo{gap:2px}h1{gap:5px}#upload svg{display:none}footer a:last-child{white-space:nowrap}}
+</style>
+<main>
+<header><h1><span class="logo"><i></i><i></i><i></i></span>Phaseglass</h1>
+<div class="row"><input type="file" id="file" accept="audio/*" hidden>
+<button id="upload"><svg viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M4 16v5h16v-5"/></svg>Open audio</button>
+<button class="primary" id="rec"><span class="dot"></span>Record</button></div></header>
+<div class="studio">
+<div class="stage" id="stage">
+<canvas id="view" width="1280" height="720" aria-label="Audio-reactive light sculpture"></canvas>
+<div class="hud"><div class="row"><span id="mode" class="tag">PREVIEW</span><small>1280 × 720</small></div>
+<div class="row"><small id="sceneName"></small><button aria-label="Fullscreen" id="full"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></div></div>
+<aside><div><div class="row"><small>SCENE</small><button id="random" class="subtle">⤨ Shuffle</button></div><div class="scenes" id="scenes"></div></div>
+<div><div class="row"><small>PALETTE</small><span id="colorName"></span></div><div id="colors" class="row"></div></div>
+<label><span class="row">Reactivity <output id="reactOut"></output></span><input id="react" type="range" value="75" aria-label="Reactivity"></label>
+<label><span class="row">Motion <output id="speedOut"></output></span><input id="speed" type="range" value="45" aria-label="Motion"></label>
+<div class="row"><button id="share" class="subtle">Copy preset link ↗</button><button id="reset" class="subtle">Reset</button></div>
+</aside></div>
+<div class="deck"><button id="play" aria-label="Play">▶</button>
+<div class="track"><b id="track">Night Signal</b><small id="source">Built-in demo</small></div>
+<div class="scrub"><canvas id="wave" width="1600" height="96" role="slider" aria-label="Seek" tabindex="0"></canvas></div>
+<time id="time">0:00 / 1:00</time><button id="mute" class="subtle" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button></div>
+<footer><span id="status" role="status">Drop an audio file anywhere. Your music stays on this device.</span><a id="download" hidden>Save video ↓</a><a href="https://github.com/zaxgt/phaseglass" target="_blank" rel="noopener">GitHub ↗</a></footer>
+</main>
+<script src="art.js"></script><script src="demo.js"></script><script src="studio.js"></script>
+</html>
+
